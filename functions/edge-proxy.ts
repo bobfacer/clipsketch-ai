@@ -2,12 +2,23 @@
 // 部署到 EdgeOne 时，请把 GEMINI_API_KEY 与 GEMINI_API_URL 配置为环境变量（不要把密钥放在仓库或前端）
 // 注意：根据 EdgeOne 的 runtime，读取环境变量可能直接通过 process.env
 
-const ALLOWED_HOSTS = ['api.mir6.com', 'www.bilibili.com'] // 根据需要扩展白名单
+const ALLOWED_HOSTS = [
+  'api.mir6.com',
+  'www.bilibili.com',
+  'm.bilibili.com',
+  'api.bilibili.com',
+  'b23.tv',
+] // 根据需要扩展白名单
+
+const ALLOWED_SUFFIXES = ['.bilivideo.com', '.hdslb.com']
 
 function isAllowed(targetUrl: string) {
   try {
     const u = new URL(targetUrl)
-    return ALLOWED_HOSTS.includes(u.hostname)
+    return (
+      ALLOWED_HOSTS.includes(u.hostname) ||
+      ALLOWED_SUFFIXES.some((suffix) => u.hostname.endsWith(suffix))
+    )
   } catch {
     return false
   }
@@ -93,17 +104,40 @@ export default async function handler(request: Request) {
     }
 
     try {
+      const targetUrl = new URL(target)
+      const isBiliAsset =
+        targetUrl.hostname.endsWith('.bilivideo.com') ||
+        targetUrl.hostname.endsWith('.hdslb.com') ||
+        targetUrl.hostname.endsWith('.bilibili.com')
+
+      const upstreamHeaders: Record<string, string> = {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+      }
+
+      const range = request.headers.get('Range')
+      if (range) {
+        upstreamHeaders['Range'] = range
+      }
+
+      if (isBiliAsset) {
+        upstreamHeaders['Referer'] = 'https://www.bilibili.com/'
+        upstreamHeaders['Origin'] = 'https://www.bilibili.com'
+      }
+
       const upstream = await fetch(target, {
         method: 'GET',
-        headers: {
-          'User-Agent': 'EdgeOne-Proxy',
-        },
+        headers: upstreamHeaders,
       })
 
       const body = await upstream.arrayBuffer()
       const headers = new Headers(upstream.headers)
       headers.set('Access-Control-Allow-Origin', '*')
       headers.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS')
+      headers.set(
+        'Access-Control-Expose-Headers',
+        'Content-Length,Content-Range,Accept-Ranges'
+      )
       headers.delete('Content-Security-Policy')
 
       return new Response(body, {

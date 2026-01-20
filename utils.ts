@@ -50,6 +50,18 @@ export interface VideoMetadata {
   content?: string;
 }
 
+const CAPTURE_PROXY_BASE =
+  (import.meta as any).env?.VITE_VIDEO_PROXY_BASE || '/api/proxy?url=';
+
+const isAlreadyProxied = (videoSrc: string): boolean => {
+  if (videoSrc.startsWith(CAPTURE_PROXY_BASE)) return true;
+  return (
+    videoSrc.includes('/api/proxy?url=') ||
+    videoSrc.includes('corsproxy.io/?') ||
+    videoSrc.includes('cros.alphaxiv.cn/')
+  );
+};
+
 // Redirects to the new parser service
 export const extractWebVideoUrl = async (input: string): Promise<VideoMetadata> => {
   return parseVideoUrl(input);
@@ -75,9 +87,9 @@ export const captureFramesAsBase64 = async (
   const isBilibiliDirect = videoSrc.includes('.bilivideo.com') || videoSrc.includes('hdslb.com');
   const isInstagramDirect = videoSrc.includes('instagram.com') || videoSrc.includes('cdninstagram.com');
   
-  if ((isBilibiliDirect || isInstagramDirect) && !videoSrc.includes('corsproxy.io')) {
+  if ((isBilibiliDirect || isInstagramDirect) && !isAlreadyProxied(videoSrc)) {
     // Wrap in proxy strictly for the purpose of capturing frames
-    video.src = `https://corsproxy.io/?${encodeURIComponent(videoSrc)}`;
+    video.src = `${CAPTURE_PROXY_BASE}${encodeURIComponent(videoSrc)}`;
   } else {
     video.src = videoSrc;
   }
