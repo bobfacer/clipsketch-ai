@@ -13,7 +13,7 @@ const DEV_ALLOWED_HOSTS = [
   'b23.tv',
 ]
 
-const DEV_ALLOWED_SUFFIXES = ['.bilivideo.com', '.hdslb.com']
+const DEV_ALLOWED_SUFFIXES = ['.bilivideo.com', '.hdslb.com', '.akamaized.net']
 
 const isAllowedDevTarget = (target: string): boolean => {
   try {

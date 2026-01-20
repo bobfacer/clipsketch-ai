@@ -10,7 +10,7 @@ const ALLOWED_HOSTS = [
   'b23.tv',
 ] // 根据需要扩展白名单
 
-const ALLOWED_SUFFIXES = ['.bilivideo.com', '.hdslb.com']
+const ALLOWED_SUFFIXES = ['.bilivideo.com', '.hdslb.com', '.akamaized.net']
 
 function isAllowed(targetUrl: string) {
   try {
